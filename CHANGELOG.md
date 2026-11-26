@@ -107,3 +107,12 @@ First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mo
   = true (was false). With false, Mahou Tsukai 1.36.8 gave players its Bleeding effect from any damage; now only its
   own dagger causes it. The rest of the file is the server's current config, unchanged. Server only, takes effect at
   the next update; players do not need a new pack.
+- Bonded save fix (26 Nov 2026, Gil asked): since 25 Nov players lost Aether loot from chests and inventories on
+  teleport or relog. The log showed "Error saving [4 aether:lightning_knife] ... Value must be positive: 0" (about
+  27,000 times, also aether:enchanted_dart_shooter). Bonded 1.2.2 copies an item's durability onto it, and these items
+  have none, so it writes a durability of 0 that Minecraft cannot save. The same bug hit mekanism:mekasuit_boots in
+  October. New addons\bonded-save-fix.zip (world datapack, copied in by hand with the server stopped) takes the Aether
+  lightning knife and dart shooters, the Mekanism electric bow and the four Mekasuit pieces out of the tags Bonded
+  uses (c:tools/ranged_weapon and the four minecraft armor slot tags), so Bonded skips them. Those items no longer
+  level up; everything else in Bonded is unchanged. Items already lost are not restored. Server only, no new pack.
+  Not tested yet: after installing, check the server log for new "Error saving [" lines.
