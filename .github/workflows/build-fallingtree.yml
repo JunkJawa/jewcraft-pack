@@ -41,19 +41,22 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build the NeoForge jar
+      - name: Build the mod jar (merges the shared code and the NeoForge part, like the real release)
         working-directory: ft
         # Keep the stock version number so the game treats it as the same mod as the players' copy.
-        run: ./gradlew --console=plain -Pversion=1.21.1.11 -PincludeFabric=false -PincludeForge=false :neoforge:jar
+        run: ./gradlew --console=plain -Pversion=1.21.1.11 -PincludeFabric=false -PincludeForge=false buildJar
 
       - name: Check the jar has the new commands
         working-directory: ft
         run: |
-          ls -l neoforge/build/libs/
-          jar=$(ls neoforge/build/libs/*.jar | grep -v -E "sources|javadoc" | head -n 1)
+          ls -l build/libs/
+          jar=$(ls build/libs/*.jar | grep -v -E "sources|javadoc" | head -n 1)
           echo "jar: $jar"
-          unzip -l "$jar" | grep -E "SneakCommand|StatusCommand|ToggleCommand"
-          unzip -p "$jar" META-INF/neoforge.mods.toml | grep -E "^(modId|version)"
+          found=$(unzip -l "$jar" | grep -c -E "command/(SneakCommand|StatusCommand|ToggleCommand)\.class" || true)
+          meta=$(unzip -p "$jar" META-INF/neoforge.mods.toml | grep -E '^(modId|version) *=' | tr '\n' ' ' || true)
+          total=$(unzip -l "$jar" | tail -n 1)
+          echo "::notice title=jar check::jar=$jar; command classes found=$found (want 3); $meta; total: $total"
+          test "$found" = "3"
           mkdir -p ../out
           cp "$jar" ../out/FallingTree-1.21.1-1.21.1.11-jewcraft.jar
 
