@@ -2,7 +2,31 @@
 
 Newest first. One entry per pack version. Paste the entry into the Modrinth version notes.
 
-## 1.3.0 (planned): Create Aeronautics and Sophisticated Storage
+## 1.3.2: Create Crafts & Additions and its Sable add-ons
+
+Uploaded to GitHub on 28 Nov 2026. Same world; players update their existing instance. Everything else is identical to 1.3.0.
+
+Added (all four are required on both client and server)
+- Create Crafts & Additions 1.7.2
+- Crafts-Aero-Bridge 1.0.0
+- Sable Create Addition Compat 0.1.13
+- Create: Crafts & Construct 2.0.0
+
+Config
+- New config files for the added mods: createaddition-common.toml, aeroadditionbridge-common.toml, crafts_construct-common.toml.
+- Small client setting changes from the Mac instance: iris.properties, packetfixer.properties, rsls.properties, fabric/indigo-renderer.properties, sound_physics_remastered/sound_rates.properties, xaero minimap and world-map client.cfg.
+
+Tested on the Mac in the "JewCraft 1.2.0" instance. The game closed by itself on the first few launches while loading the world,
+then ran 20 minutes without problems and with no changes made in between. The cause of the early closes was not found: the log
+simply ends with no crash report, which points to a native crash, and the mods that were added all loaded normally. If it happens
+again, send the newest latest.log and the java-*.ips file from ~/Library/Logs/DiagnosticReports/. The server has not run these
+mods yet.
+
+Known
+- Sodium Extras 1.0.8 is still in the pack although the 1.3.0 notes say it was removed. It only logs warnings (its Sodium menu hooks find
+  nothing to attach to). Remove it in the Modrinth App at the next export.
+
+## 1.3.0: Create Aeronautics and Sophisticated Storage
 
 Tested on the Mac in the "JewCraft 1.2.0" instance (loads, joins a world, flies). Released as 1.3.0 because the
 server already runs a pack tagged 1.2.0 (installed 25 Oct 2026, NeoForge 21.1.213), and the updater ignores a
@@ -115,4 +139,6 @@ First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mo
   lightning knife and dart shooters, the Mekanism electric bow and the four Mekasuit pieces out of the tags Bonded
   uses (c:tools/ranged_weapon and the four minecraft armor slot tags), so Bonded skips them. Those items no longer
   level up; everything else in Bonded is unchanged. Items already lost are not restored. Server only, no new pack.
-  Not tested yet: after installing, check the server log for new "Error saving [" lines.
+  Installed by Gil on 28 Nov 2026 in world\datapacks (server log: "Found new data pack file/bonded-save-fix.zip, loading it automatically"). It stays
+  in the world folder, so updates carry it along. First start had no "Error saving [" lines, but nobody had handled the affected items yet, so
+  still check the log after players have played.
