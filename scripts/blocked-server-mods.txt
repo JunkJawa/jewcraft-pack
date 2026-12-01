@@ -7,3 +7,7 @@ c2me*.jar
 
 # Crashes the server at startup together with Distant Horizons 3.3.3: "Chunky is not loaded" (4 crash reports, Oct 11)
 chunky*.jar
+
+# Stock Falling Tree. The server uses the JewCraft build instead (server-extra-mods\FallingTree-1.21.1-1.21.1.11-jewcraft.jar,
+# source in addons\fallingtree-sneak). Exact name on purpose, so it does not match the -jewcraft jar. Both together would clash.
+FallingTree-1.21.1-1.21.1.11.jar

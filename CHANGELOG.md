@@ -97,6 +97,16 @@ Server only (server-config/server.properties.overrides)
 First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mods).
 
 ## Unreleased
+- Falling Tree, per-player Shift setting (1 Dec 2026, Gil asked): the server now runs a small patched build of Falling Tree 1.21.1.11
+  (jewcraft build, LGPL-3.0, source patch and build notes in addons\fallingtree-sneak, built by .github\workflows\build-fallingtree.yml).
+  It adds two commands next to the existing /fallingtree toggle: /fallingtree sneak swaps what Shift does for that player (with the pack's
+  setting, Shift = one log and a normal chop = whole tree; after the swap it is the other way round), and /fallingtree status tells the player
+  their current setting. Each choice is stored as a player tag (fallingtree-sneak-flip, fallingtree-disabled), so it survives relogs and
+  restarts. The server's own config is unchanged (sneakMode SNEAK_DISABLE). Server only, no new pack and players need nothing installed;
+  the stock jar is blocked in scripts\blocked-server-mods.txt and the patched jar lives in server-extra-mods (jar is gitignored, PC only).
+  Tested on the Mac in the "JewCraft 1.2.0" instance: status, sneak, toggle, both chop styles, and the choice kept after rejoining.
+  Takes effect when the update script is next run (it rebuilds the server from the current pack). If Falling Tree itself is updated, the
+  patch has to be redone (see addons\fallingtree-sneak\README.txt). Settings-screen toggles for players are planned for the next big pack update.
 - Added the watcher (scripts\watch-server.ps1, install-watcher-task.ps1, agent-diagnose-prompt.txt) for phone alerts and read only crash diagnosis. No change to the pack or the live server.
 - Crash notices: after a crash and restart the watcher posts one line in game chat through Crafty, chosen from scripts\known-crashes.json. Watcher now checks every 5 minutes (alerts for offline or stuck still wait 15 minutes).
 - ImmediatelyFast: hud_batching = false (config/immediatelyfast.json). With it on, Iris's Shader Packs screen opened blank, so nobody could pick a shader. Tested on Iris 1.8.12, Sodium 0.6.13, ImmediatelyFast 1.6.7. Players need the new pack for this, the server is not affected.
