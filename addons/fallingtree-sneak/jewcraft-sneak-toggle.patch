@@ -1,0 +1,178 @@
+diff --git a/common/src/main/java/fr/rakambda/fallingtree/common/FallingTreeCommon.java b/common/src/main/java/fr/rakambda/fallingtree/common/FallingTreeCommon.java
+index bcec386..97b269d 100644
+--- a/common/src/main/java/fr/rakambda/fallingtree/common/FallingTreeCommon.java
++++ b/common/src/main/java/fr/rakambda/fallingtree/common/FallingTreeCommon.java
+@@ -1,6 +1,8 @@
+ package fr.rakambda.fallingtree.common;
+ 
++import fr.rakambda.fallingtree.common.command.SneakCommand;
+ import fr.rakambda.fallingtree.common.command.ToggleCommand;
++import fr.rakambda.fallingtree.common.config.enums.SneakMode;
+ import fr.rakambda.fallingtree.common.config.IConfiguration;
+ import fr.rakambda.fallingtree.common.config.IToolConfiguration;
+ import fr.rakambda.fallingtree.common.config.proxy.ProxyConfiguration;
+@@ -54,6 +56,22 @@ public abstract class FallingTreeCommon<D extends Enum<D>> {
+     @NotNull
+     public abstract IComponent translate(@NotNull String key, Object... objects);
+ 
++    /**
++     * JewCraft: plain text message. Players' clients do not have our new translation keys, so a missing key
++     * would show up as the raw key. A translatable whose key is "%s" prints its argument, which works on any client.
++     */
++    public IComponent literal(@NotNull String text) {
++        return translate("%s", text);
++    }
++
++    /**
++     * JewCraft: the sneak behaviour for one player. The server's sneakMode, flipped if the player ran "/fallingtree sneak".
++     */
++    public SneakMode getSneakModeFor(@NotNull IPlayer player) {
++        var mode = getConfiguration().getSneakMode();
++        return player.getTags().contains(SneakCommand.FALLINGTREE_SNEAK_FLIP_TAG) ? mode.flipped() : mode;
++    }
++
+     public void notifyPlayer(@NotNull IPlayer player, @NotNull IComponent component) {
+         player.sendMessage(component, getConfiguration().getNotificationMode());
+     }
+@@ -85,7 +103,7 @@ public abstract class FallingTreeCommon<D extends Enum<D>> {
+         if (player.isCreative() && !getConfiguration().isBreakInCreative()) {
+             return false;
+         }
+-        if (!getConfiguration().getSneakMode().test(player.isCrouching())) {
++        if (!getSneakModeFor(player).test(player.isCrouching())) {
+             return false;
+         }
+         if (playerHasToggledOff(player)) {
+diff --git a/common/src/main/java/fr/rakambda/fallingtree/common/command/SneakCommand.java b/common/src/main/java/fr/rakambda/fallingtree/common/command/SneakCommand.java
+new file mode 100644
+index 0000000..565d35a
+--- /dev/null
++++ b/common/src/main/java/fr/rakambda/fallingtree/common/command/SneakCommand.java
+@@ -0,0 +1,43 @@
++package fr.rakambda.fallingtree.common.command;
++
++import fr.rakambda.fallingtree.common.FallingTreeCommon;
++import fr.rakambda.fallingtree.common.config.enums.SneakMode;
++import fr.rakambda.fallingtree.common.wrapper.IPlayer;
++import lombok.RequiredArgsConstructor;
++import org.jetbrains.annotations.NotNull;
++
++/**
++ * JewCraft addition: lets each player flip what Shift (sneaking) does, on top of the server's sneakMode setting.
++ * The choice is kept as a tag on the player, the same way "/fallingtree toggle" does it.
++ */
++@RequiredArgsConstructor
++public class SneakCommand{
++	public static final String FALLINGTREE_SNEAK_FLIP_TAG = "fallingtree-sneak-flip";
++	
++	private final FallingTreeCommon<?> mod;
++	
++	public int apply(@NotNull IPlayer player){
++		if(mod.getConfiguration().getSneakMode() == SneakMode.IGNORE){
++			mod.notifyPlayer(player, mod.literal("FallingTree: this server does not use Shift, so there is nothing to switch."));
++			return 1;
++		}
++		
++		if(player.getTags().contains(FALLINGTREE_SNEAK_FLIP_TAG)){
++			player.removeTag(FALLINGTREE_SNEAK_FLIP_TAG);
++		}
++		else{
++			player.addTag(FALLINGTREE_SNEAK_FLIP_TAG);
++		}
++		mod.notifyPlayer(player, mod.literal("FallingTree: " + describe(mod.getSneakModeFor(player))));
++		return 1;
++	}
++	
++	@NotNull
++	public static String describe(@NotNull SneakMode mode){
++		return switch(mode){
++			case SNEAK_DISABLE -> "Shift = one log, normal chop = whole tree";
++			case SNEAK_ENABLE -> "Shift = whole tree, normal chop = one log";
++			case IGNORE -> "Shift makes no difference";
++		};
++	}
++}
+diff --git a/common/src/main/java/fr/rakambda/fallingtree/common/command/StatusCommand.java b/common/src/main/java/fr/rakambda/fallingtree/common/command/StatusCommand.java
+new file mode 100644
+index 0000000..c502cf0
+--- /dev/null
++++ b/common/src/main/java/fr/rakambda/fallingtree/common/command/StatusCommand.java
+@@ -0,0 +1,26 @@
++package fr.rakambda.fallingtree.common.command;
++
++import fr.rakambda.fallingtree.common.FallingTreeCommon;
++import fr.rakambda.fallingtree.common.config.enums.NotificationMode;
++import fr.rakambda.fallingtree.common.wrapper.IPlayer;
++import lombok.RequiredArgsConstructor;
++import org.jetbrains.annotations.NotNull;
++
++/**
++ * JewCraft addition: tells a player how FallingTree is set for them right now.
++ */
++@RequiredArgsConstructor
++public class StatusCommand{
++	private final FallingTreeCommon<?> mod;
++	
++	public int apply(@NotNull IPlayer player){
++		var tags = player.getTags();
++		if(tags.contains(ToggleCommand.FALLINGTREE_DISABLE_TAG)){
++			player.sendMessage(mod.literal("FallingTree is OFF for you: every chop breaks one log. Use /fallingtree toggle to turn it on."), NotificationMode.CHAT);
++			return 1;
++		}
++		player.sendMessage(mod.literal("FallingTree is ON for you. " + SneakCommand.describe(mod.getSneakModeFor(player)) + "."), NotificationMode.CHAT);
++		player.sendMessage(mod.literal("/fallingtree toggle = turn it off or on.  /fallingtree sneak = swap what Shift does."), NotificationMode.CHAT);
++		return 1;
++	}
++}
+diff --git a/common/src/main/java/fr/rakambda/fallingtree/common/config/enums/SneakMode.java b/common/src/main/java/fr/rakambda/fallingtree/common/config/enums/SneakMode.java
+index 070acac..af5eb06 100644
+--- a/common/src/main/java/fr/rakambda/fallingtree/common/config/enums/SneakMode.java
++++ b/common/src/main/java/fr/rakambda/fallingtree/common/config/enums/SneakMode.java
+@@ -14,4 +14,16 @@ public enum SneakMode{
+ 	public boolean test(boolean sneak){
+ 		return sneakTester.test(sneak);
+ 	}
++	
++	/**
++	 * JewCraft: the opposite sneak behaviour. Used for players who chose "/fallingtree sneak".
++	 * IGNORE has no opposite, so it stays IGNORE.
++	 */
++	public SneakMode flipped(){
++		return switch(this){
++			case SNEAK_DISABLE -> SNEAK_ENABLE;
++			case SNEAK_ENABLE -> SNEAK_DISABLE;
++			case IGNORE -> IGNORE;
++		};
++	}
+ }
+diff --git a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/event/ServerCommandRegistrationListener.java b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/event/ServerCommandRegistrationListener.java
+index 55db566..427d394 100644
+--- a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/event/ServerCommandRegistrationListener.java
++++ b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/event/ServerCommandRegistrationListener.java
+@@ -1,6 +1,8 @@
+ package fr.rakambda.fallingtree.neoforge.event;
+ 
+ import fr.rakambda.fallingtree.common.FallingTreeCommon;
++import fr.rakambda.fallingtree.common.command.SneakCommand;
++import fr.rakambda.fallingtree.common.command.StatusCommand;
+ import fr.rakambda.fallingtree.common.command.ToggleCommand;
+ import fr.rakambda.fallingtree.neoforge.common.wrapper.PlayerWrapper;
+ import lombok.RequiredArgsConstructor;
+@@ -15,11 +17,17 @@ public class ServerCommandRegistrationListener{
+ 	@SubscribeEvent
+ 	public void onRegisterCommands(RegisterCommandsEvent event){
+ 		var toggleCommand = new ToggleCommand(mod);
++		var sneakCommand = new SneakCommand(mod);
++		var statusCommand = new StatusCommand(mod);
+ 		
+ 		event.getDispatcher().register(
+ 				literal("fallingtree")
+ 						.then(literal("toggle")
+ 								.executes(ctx -> toggleCommand.apply(new PlayerWrapper(ctx.getSource().getPlayerOrException()))))
++						.then(literal("sneak")
++								.executes(ctx -> sneakCommand.apply(new PlayerWrapper(ctx.getSource().getPlayerOrException()))))
++						.then(literal("status")
++								.executes(ctx -> statusCommand.apply(new PlayerWrapper(ctx.getSource().getPlayerOrException()))))
+ 		);
+ 	}
+ }

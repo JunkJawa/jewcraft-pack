@@ -1,0 +1,64 @@
+# Builds the JewCraft version of Falling Tree (stock 1.21.1.11 plus addons/fallingtree-sneak/jewcraft-sneak-toggle.patch)
+# on GitHub's own machines, so the server PC does not need the memory. The jar is a downloadable artifact of the run.
+# It is NOT a GitHub Release on purpose: the update watcher reads this repo's latest release and would think a new pack is ready.
+name: Build FallingTree (JewCraft)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "addons/fallingtree-sneak/**"
+      - ".github/workflows/build-fallingtree.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Get this repo (for the patch)
+        uses: actions/checkout@v4
+        with:
+          path: pack
+
+      - name: Get Falling Tree 1.21.1.11 (upstream, unmodified)
+        uses: actions/checkout@v4
+        with:
+          repository: Rakambda/FallingTree
+          ref: 1.21.1.11
+          path: ft
+
+      - name: Apply the JewCraft patch
+        working-directory: ft
+        run: git apply --verbose ../pack/addons/fallingtree-sneak/jewcraft-sneak-toggle.patch
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the NeoForge jar
+        working-directory: ft
+        # Keep the stock version number so the game treats it as the same mod as the players' copy.
+        run: ./gradlew --console=plain -Pversion=1.21.1.11 -PincludeFabric=false -PincludeForge=false :neoforge:jar
+
+      - name: Check the jar has the new commands
+        working-directory: ft
+        run: |
+          ls -l neoforge/build/libs/
+          jar=$(ls neoforge/build/libs/*.jar | grep -v -E "sources|javadoc" | head -n 1)
+          echo "jar: $jar"
+          unzip -l "$jar" | grep -E "SneakCommand|StatusCommand|ToggleCommand"
+          unzip -p "$jar" META-INF/neoforge.mods.toml | grep -E "^(modId|version)"
+          mkdir -p ../out
+          cp "$jar" ../out/FallingTree-1.21.1-1.21.1.11-jewcraft.jar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FallingTree-1.21.1-1.21.1.11-jewcraft
+          path: out/FallingTree-1.21.1-1.21.1.11-jewcraft.jar
+          if-no-files-found: error
