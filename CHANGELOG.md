@@ -97,6 +97,7 @@ Server only (server-config/server.properties.overrides)
 First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mods).
 
 ## Unreleased
+- Smart App Control turned off on the server PC (1 Dec 2026, Gil did it): Windows had started blocking mrpack-install-windows.exe (not signed; Code Integrity log, Policy ID 0283ac0f, 3 blocks at 18:25 on 1 Dec), so update-server.ps1 failed at "Building server files from the pack" right after the backup, before anything was swapped. It ran fine on 28 Nov. With it off the tool starts again. Without this the watcher's automatic updates would have failed the same way. Windows Defender stays on.
 - Falling Tree, per-player Shift setting (1 Dec 2026, Gil asked): the server now runs a small patched build of Falling Tree 1.21.1.11
   (jewcraft build, LGPL-3.0, source patch and build notes in addons\fallingtree-sneak, built by .github\workflows\build-fallingtree.yml).
   It adds two commands next to the existing /fallingtree toggle: /fallingtree sneak swaps what Shift does for that player (with the pack's
@@ -105,7 +106,7 @@ First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mo
   restarts. The server's own config is unchanged (sneakMode SNEAK_DISABLE). Server only, no new pack and players need nothing installed;
   the stock jar is blocked in scripts\blocked-server-mods.txt and the patched jar lives in server-extra-mods (jar is gitignored, PC only).
   Tested on the Mac in the "JewCraft 1.2.0" instance: status, sneak, toggle, both chop styles, and the choice kept after rejoining.
-  Takes effect when the update script is next run (it rebuilds the server from the current pack). If Falling Tree itself is updated, the
+  Installed by hand on 1 Dec 2026 (stock jar moved out of the live mods folder, the jewcraft jar copied in); the server log shows "FallingTree 1.21.1.11" loading and the next update does the same swap by itself. If Falling Tree itself is updated, the
   patch has to be redone (see addons\fallingtree-sneak\README.txt). Settings-screen toggles for players are planned for the next big pack update.
 - Added the watcher (scripts\watch-server.ps1, install-watcher-task.ps1, agent-diagnose-prompt.txt) for phone alerts and read only crash diagnosis. No change to the pack or the live server.
 - Crash notices: after a crash and restart the watcher posts one line in game chat through Crafty, chosen from scripts\known-crashes.json. Watcher now checks every 5 minutes (alerts for offline or stuck still wait 15 minutes).
