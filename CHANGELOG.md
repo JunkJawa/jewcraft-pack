@@ -110,6 +110,18 @@ First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mo
     maxGenerationRequestDistance = 128 (was 64) and generationRequestRateLimit = 4 (was 2). These were lowered on 1.1.0 for lag and the
     home upload speed, so watch the server and the watcher's hot-CPU check after the update. Server only. Players can also pre-build far
     terrain with /dh pregen start minecraft:overworld <x> <z> <radius in chunks> (ops only; /dh pregen status, /dh pregen stop).
+  - Chunksmith instead of Chunky (5 Dec 2026, Gil asked): to test in place of Chunky 1.4.23, never both (Chunksmith is a Chunky fork).
+    It pre-generates real chunks and builds the Distant Horizons far-terrain data in the same pass, slows itself when the server
+    is struggling, and `/cs horizon <radius>` keeps far terrain without keeping the chunks. Version 4.9.0 for NeoForge 1.21.1, same
+    version needed on the server and in players' games (the player copy is optional). Its jar name does not match the chunky*.jar
+    block. Test plan: single-player first, then the server with maintenance.flag, `/cs world minecraft:overworld`, `/cs spawn`,
+    `/cs radius 500`, `/cs start`, `/cs progress`. If the server crashes at start, remove only Chunksmith.
+  - TO TEST LATER: Distant Horizons off the server (5 Dec 2026). A commented-out line `#DistantHorizons*.jar` is waiting in
+    scripts\blocked-server-mods.txt. Why: Chunksmith's author advises Distant Horizons on clients only (it warns in red when the
+    server has it), the server's 1.2 GB Distant Horizons database caused the November CPU spin, and no other server mod needs it
+    (checked every jar). Risk: without it the server no longer builds or sends far terrain, so players only see it where
+    Chunksmith pre-generated AND they have Chunksmith in their game. Do this only after Chunksmith works with Distant Horizons
+    still on the server. To undo, put the # back and update; the world and the database are not touched either way.
   - Planned for the same version: Distant Horizons 3.4.0 (its Chunky handling now catches a missing Chunky API instead of
     crashing, which may remove the old Chunky startup crash; unproven until tried), Open Parties and Claims 0.34.1, Chunky 1.4.23
     for background chunk generation. If the server crashes at start with Chunky, remove only Chunky.
