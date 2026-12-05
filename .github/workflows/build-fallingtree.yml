@@ -46,7 +46,7 @@ jobs:
         # Keep the stock version number so the game treats it as the same mod as the players' copy.
         run: ./gradlew --console=plain -Pversion=1.21.1.11 -PincludeFabric=false -PincludeForge=false buildJar
 
-      - name: Check the jar has the new commands
+      - name: Check the jar has the new commands and the R. Kelly Mode screen
         working-directory: ft
         run: |
           ls -l build/libs/
@@ -57,6 +57,9 @@ jobs:
           total=$(unzip -l "$jar" | tail -n 1)
           echo "::notice title=jar check::jar=$jar; command classes found=$found (want 3); $meta; total: $total"
           test "$found" = "3"
+          screen=$(unzip -l "$jar" | grep -c -E "client/jewcraft/RKellyModeScreen.class|network/JewcraftStatePacket.class" || true)
+          echo "::notice title=R. Kelly Mode check::screen and packet classes found=$screen (want 2)"
+          test "$screen" = "2"
           mkdir -p ../out
           cp "$jar" ../out/FallingTree-1.21.1-1.21.1.11-jewcraft.jar
 

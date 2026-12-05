@@ -145,11 +145,231 @@ index 070acac..af5eb06 100644
 +		};
 +	}
  }
+diff --git a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/FallingTreeClient.java b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/FallingTreeClient.java
+index 4ef361a..4071ac6 100644
+--- a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/FallingTreeClient.java
++++ b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/FallingTreeClient.java
+@@ -2,6 +2,7 @@ package fr.rakambda.fallingtree.neoforge;
+ 
+ import fr.rakambda.fallingtree.common.FallingTreeCommon;
+ import fr.rakambda.fallingtree.neoforge.client.cloth.ClothConfigHook;
++import fr.rakambda.fallingtree.neoforge.client.jewcraft.RKellyOptionsHook;
+ import lombok.extern.log4j.Log4j2;
+ import net.neoforged.api.distmarker.Dist;
+ import net.neoforged.bus.api.IEventBus;
+@@ -15,6 +16,9 @@ import java.lang.reflect.InvocationTargetException;
+ @Mod(value = FallingTree.MOD_ID, dist = Dist.CLIENT)
+ public class FallingTreeClient {
+ 	public FallingTreeClient(@NotNull IEventBus modEventBus, @NotNull ModContainer modContainer){
++		// JewCraft: the "R. Kelly Mode" button in the Options screen.
++		RKellyOptionsHook.register();
++
+ 		if(ModList.get().isLoaded("cloth_config")){
+ 			try{
+ 				Class.forName("fr.rakambda.fallingtree.neoforge.client.cloth.ClothConfigHook")
+diff --git a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/client/jewcraft/RKellyModeScreen.java b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/client/jewcraft/RKellyModeScreen.java
+new file mode 100644
+index 0000000..c21f959
+--- /dev/null
++++ b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/client/jewcraft/RKellyModeScreen.java
+@@ -0,0 +1,111 @@
++package fr.rakambda.fallingtree.neoforge.client.jewcraft;
++
++import fr.rakambda.fallingtree.neoforge.network.JewcraftState;
++import net.minecraft.ChatFormatting;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.gui.GuiGraphics;
++import net.minecraft.client.gui.components.Button;
++import net.minecraft.client.gui.screens.Screen;
++import net.minecraft.network.chat.CommonComponents;
++import net.minecraft.network.chat.Component;
++
++/**
++ * JewCraft: "R. Kelly Mode", the settings screen with the two FallingTree switches for the player.
++ * Both buttons just run the player's own /fallingtree commands, and the server answers with the new state.
++ */
++public class RKellyModeScreen extends Screen{
++	private final Screen parent;
++	private Button fellingButton;
++	private Button styleButton;
++	private String hint = "";
++
++	public RKellyModeScreen(Screen parent){
++		super(Component.literal("R. Kelly Mode"));
++		this.parent = parent;
++	}
++
++	@Override
++	protected void init(){
++		var cx = this.width / 2;
++		var top = this.height / 2 - 40;
++		fellingButton = this.addRenderableWidget(Button.builder(Component.empty(), b -> run("fallingtree toggle"))
++				.bounds(cx - 130, top, 260, 20).build());
++		styleButton = this.addRenderableWidget(Button.builder(Component.empty(), b -> run("fallingtree sneak"))
++				.bounds(cx - 130, top + 28, 260, 20).build());
++		this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
++				.bounds(cx - 100, top + 90, 200, 20).build());
++		refresh();
++	}
++
++	@Override
++	public void tick(){
++		refresh();
++	}
++
++	@Override
++	public void onClose(){
++		Minecraft.getInstance().setScreen(parent);
++	}
++
++	@Override
++	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick){
++		super.render(graphics, mouseX, mouseY, partialTick);
++		var cx = this.width / 2;
++		var top = this.height / 2 - 40;
++		graphics.drawCenteredString(this.font, this.title, cx, top - 30, 0xFFFFFF);
++		graphics.drawCenteredString(this.font, Component.literal(hint).withStyle(ChatFormatting.GRAY), cx, top + 62, 0xFFFFFF);
++	}
++
++	private static void run(String command){
++		var mc = Minecraft.getInstance();
++		if(mc.player != null){
++			mc.player.connection.sendCommand(command);
++		}
++	}
++
++	private void refresh(){
++		var mc = Minecraft.getInstance();
++		if(mc.player == null || mc.level == null){
++			fellingButton.setMessage(Component.literal("Tree felling: join a world first"));
++			styleButton.setMessage(Component.literal("Felling works: join a world first"));
++			fellingButton.active = false;
++			styleButton.active = false;
++			hint = "These switches belong to the server you are playing on.";
++			return;
++		}
++		if(!JewcraftState.known){
++			fellingButton.setMessage(Component.literal("Tree felling: not available here"));
++			styleButton.setMessage(Component.literal("Felling works: not available here"));
++			fellingButton.active = false;
++			styleButton.active = false;
++			hint = "This server does not have the JewCraft Falling Tree.";
++			return;
++		}
++
++		fellingButton.active = true;
++		var off = JewcraftState.off;
++		fellingButton.setMessage(Component.literal("Tree felling: ")
++				.append(Component.literal(off ? "OFF" : "ON").withStyle(off ? ChatFormatting.RED : ChatFormatting.GREEN)));
++
++		switch(JewcraftState.sneakMode){
++			case 0 -> {
++				styleButton.active = true;
++				styleButton.setMessage(Component.literal("Felling works: ").append(Component.literal("standing").withStyle(ChatFormatting.YELLOW)));
++				hint = "Normal chop = whole tree. Shift + chop = one log.";
++			}
++			case 1 -> {
++				styleButton.active = true;
++				styleButton.setMessage(Component.literal("Felling works: ").append(Component.literal("sneaking").withStyle(ChatFormatting.YELLOW)));
++				hint = "Shift + chop = whole tree. Normal chop = one log.";
++			}
++			default -> {
++				styleButton.active = false;
++				styleButton.setMessage(Component.literal("Shift makes no difference on this server"));
++				hint = "Nothing to switch here.";
++			}
++		}
++		if(off){
++			hint = "Felling is off: every chop breaks one log.";
++		}
++	}
++}
+diff --git a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/client/jewcraft/RKellyOptionsHook.java b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/client/jewcraft/RKellyOptionsHook.java
+new file mode 100644
+index 0000000..ba4934c
+--- /dev/null
++++ b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/client/jewcraft/RKellyOptionsHook.java
+@@ -0,0 +1,34 @@
++package fr.rakambda.fallingtree.neoforge.client.jewcraft;
++
++import fr.rakambda.fallingtree.neoforge.network.JewcraftState;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.gui.components.Button;
++import net.minecraft.client.gui.screens.options.OptionsScreen;
++import net.minecraft.network.chat.Component;
++import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
++import net.neoforged.neoforge.client.event.ScreenEvent;
++import net.neoforged.neoforge.common.NeoForge;
++
++/**
++ * JewCraft: adds an "R. Kelly Mode..." button to the Options screen (top left corner).
++ */
++public class RKellyOptionsHook{
++	public static void register(){
++		NeoForge.EVENT_BUS.addListener(RKellyOptionsHook::onScreenInit);
++		NeoForge.EVENT_BUS.addListener(RKellyOptionsHook::onLogout);
++	}
++
++	private static void onScreenInit(ScreenEvent.Init.Post event){
++		if(!(event.getScreen() instanceof OptionsScreen options)){
++			return;
++		}
++		var button = Button.builder(Component.literal("R. Kelly Mode..."), b -> Minecraft.getInstance().setScreen(new RKellyModeScreen(options)))
++				.bounds(6, 6, 110, 20)
++				.build();
++		event.addListener(button);
++	}
++
++	private static void onLogout(ClientPlayerNetworkEvent.LoggingOut event){
++		JewcraftState.clear();
++	}
++}
+diff --git a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/common/FallingTreeCommonsImpl.java b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/common/FallingTreeCommonsImpl.java
+index f3ca064..79331dd 100644
+--- a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/common/FallingTreeCommonsImpl.java
++++ b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/common/FallingTreeCommonsImpl.java
+@@ -268,6 +268,7 @@ public class FallingTreeCommonsImpl extends FallingTreeCommon<Direction>{
+ 		eventBus.register(new LeafBreakingListener(this));
+ 		eventBus.register(new PlayerLeaveListener(this));
+ 		eventBus.register(new ServerCommandRegistrationListener(this));
++		eventBus.register(new fr.rakambda.fallingtree.neoforge.event.JewcraftSyncListener(this));
+ 		
+ 		modEventBus.register(packetHandler);
+ 	}
+diff --git a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/event/JewcraftSyncListener.java b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/event/JewcraftSyncListener.java
+new file mode 100644
+index 0000000..2d9e76d
+--- /dev/null
++++ b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/event/JewcraftSyncListener.java
+@@ -0,0 +1,23 @@
++package fr.rakambda.fallingtree.neoforge.event;
++
++import fr.rakambda.fallingtree.common.FallingTreeCommon;
++import fr.rakambda.fallingtree.neoforge.network.JewcraftSync;
++import lombok.RequiredArgsConstructor;
++import net.minecraft.server.level.ServerPlayer;
++import net.neoforged.bus.api.SubscribeEvent;
++import net.neoforged.neoforge.event.entity.player.PlayerEvent;
++
++/**
++ * JewCraft: gives each player their FallingTree settings when they join.
++ */
++@RequiredArgsConstructor
++public class JewcraftSyncListener{
++	private final FallingTreeCommon<?> mod;
++
++	@SubscribeEvent
++	public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event){
++		if(event.getEntity() instanceof ServerPlayer player){
++			JewcraftSync.send(mod, player);
++		}
++	}
++}
 diff --git a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/event/ServerCommandRegistrationListener.java b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/event/ServerCommandRegistrationListener.java
-index 55db566..427d394 100644
+index 55db566..7a06487 100644
 --- a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/event/ServerCommandRegistrationListener.java
 +++ b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/event/ServerCommandRegistrationListener.java
-@@ -1,6 +1,8 @@
+@@ -1,8 +1,11 @@
  package fr.rakambda.fallingtree.neoforge.event;
  
  import fr.rakambda.fallingtree.common.FallingTreeCommon;
@@ -157,22 +377,182 @@ index 55db566..427d394 100644
 +import fr.rakambda.fallingtree.common.command.StatusCommand;
  import fr.rakambda.fallingtree.common.command.ToggleCommand;
  import fr.rakambda.fallingtree.neoforge.common.wrapper.PlayerWrapper;
++import fr.rakambda.fallingtree.neoforge.network.JewcraftSync;
  import lombok.RequiredArgsConstructor;
-@@ -15,11 +17,17 @@ public class ServerCommandRegistrationListener{
+ import net.neoforged.bus.api.SubscribeEvent;
+ import net.neoforged.neoforge.event.RegisterCommandsEvent;
+@@ -11,15 +14,36 @@ import static net.minecraft.commands.Commands.literal;
+ @RequiredArgsConstructor
+ public class ServerCommandRegistrationListener{
+ 	private final FallingTreeCommon<?> mod;
+-	
++
  	@SubscribeEvent
  	public void onRegisterCommands(RegisterCommandsEvent event){
  		var toggleCommand = new ToggleCommand(mod);
+-		
 +		var sneakCommand = new SneakCommand(mod);
 +		var statusCommand = new StatusCommand(mod);
- 		
++
  		event.getDispatcher().register(
  				literal("fallingtree")
  						.then(literal("toggle")
- 								.executes(ctx -> toggleCommand.apply(new PlayerWrapper(ctx.getSource().getPlayerOrException()))))
+-								.executes(ctx -> toggleCommand.apply(new PlayerWrapper(ctx.getSource().getPlayerOrException()))))
++								.executes(ctx -> {
++									var player = ctx.getSource().getPlayerOrException();
++									var result = toggleCommand.apply(new PlayerWrapper(player));
++									JewcraftSync.send(mod, player);
++									return result;
++								}))
 +						.then(literal("sneak")
-+								.executes(ctx -> sneakCommand.apply(new PlayerWrapper(ctx.getSource().getPlayerOrException()))))
++								.executes(ctx -> {
++									var player = ctx.getSource().getPlayerOrException();
++									var result = sneakCommand.apply(new PlayerWrapper(player));
++									JewcraftSync.send(mod, player);
++									return result;
++								}))
 +						.then(literal("status")
-+								.executes(ctx -> statusCommand.apply(new PlayerWrapper(ctx.getSource().getPlayerOrException()))))
++								.executes(ctx -> {
++									var player = ctx.getSource().getPlayerOrException();
++									var result = statusCommand.apply(new PlayerWrapper(player));
++									JewcraftSync.send(mod, player);
++									return result;
++								}))
  		);
  	}
  }
+diff --git a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/network/JewcraftState.java b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/network/JewcraftState.java
+new file mode 100644
+index 0000000..81f1111
+--- /dev/null
++++ b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/network/JewcraftState.java
+@@ -0,0 +1,21 @@
++package fr.rakambda.fallingtree.neoforge.network;
++
++/**
++ * JewCraft: what the server last told this game about the player's FallingTree settings.
++ * Plain values only, so it is safe to load on a server too.
++ */
++public class JewcraftState{
++	public static volatile boolean known = false;
++	public static volatile boolean off = false;
++	public static volatile int sneakMode = 0;
++
++	public static void set(boolean newOff, int newSneakMode){
++		off = newOff;
++		sneakMode = newSneakMode;
++		known = true;
++	}
++
++	public static void clear(){
++		known = false;
++	}
++}
+diff --git a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/network/JewcraftStatePacket.java b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/network/JewcraftStatePacket.java
+new file mode 100644
+index 0000000..1f8d399
+--- /dev/null
++++ b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/network/JewcraftStatePacket.java
+@@ -0,0 +1,31 @@
++package fr.rakambda.fallingtree.neoforge.network;
++
++import net.minecraft.network.FriendlyByteBuf;
++import net.minecraft.network.codec.StreamCodec;
++import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
++import org.jetbrains.annotations.NotNull;
++import static fr.rakambda.fallingtree.neoforge.FallingTreeUtils.id;
++
++/**
++ * JewCraft: tells a player's game how FallingTree is set for them, so the "R. Kelly Mode" screen shows the real state.
++ * sneakMode: 0 = Shift gives one log (normal chop = whole tree), 1 = Shift gives the whole tree, 2 = Shift makes no difference.
++ */
++public record JewcraftStatePacket(boolean off, int sneakMode) implements CustomPacketPayload{
++	public static final Type<JewcraftStatePacket> TYPE = new Type<>(id("jewcraft-state"));
++	public static final StreamCodec<FriendlyByteBuf, JewcraftStatePacket> CODEC = CustomPacketPayload.codec(JewcraftStatePacket::write, JewcraftStatePacket::read);
++
++	public void write(FriendlyByteBuf buf){
++		buf.writeBoolean(off);
++		buf.writeVarInt(sneakMode);
++	}
++
++	public static JewcraftStatePacket read(FriendlyByteBuf buf){
++		return new JewcraftStatePacket(buf.readBoolean(), buf.readVarInt());
++	}
++
++	@Override
++	@NotNull
++	public Type<? extends CustomPacketPayload> type(){
++		return TYPE;
++	}
++}
+diff --git a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/network/JewcraftSync.java b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/network/JewcraftSync.java
+new file mode 100644
+index 0000000..d66fcfb
+--- /dev/null
++++ b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/network/JewcraftSync.java
+@@ -0,0 +1,35 @@
++package fr.rakambda.fallingtree.neoforge.network;
++
++import fr.rakambda.fallingtree.common.FallingTreeCommon;
++import fr.rakambda.fallingtree.common.command.ToggleCommand;
++import fr.rakambda.fallingtree.neoforge.common.wrapper.PlayerWrapper;
++import lombok.extern.log4j.Log4j2;
++import net.minecraft.server.level.ServerPlayer;
++import net.neoforged.neoforge.network.PacketDistributor;
++import org.jetbrains.annotations.NotNull;
++
++/**
++ * JewCraft: sends a player their current FallingTree settings (on login and after every change).
++ * Players whose game does not have the JewCraft build are skipped, and a failure here never touches the game.
++ */
++@Log4j2
++public class JewcraftSync{
++	public static void send(@NotNull FallingTreeCommon<?> mod, @NotNull ServerPlayer player){
++		try{
++			if(!player.connection.hasChannel(JewcraftStatePacket.TYPE)){
++				return;
++			}
++			var off = player.getTags().contains(ToggleCommand.FALLINGTREE_DISABLE_TAG);
++			var mode = mod.getSneakModeFor(new PlayerWrapper(player));
++			var code = switch(mode){
++				case SNEAK_DISABLE -> 0;
++				case SNEAK_ENABLE -> 1;
++				case IGNORE -> 2;
++			};
++			PacketDistributor.sendToPlayer(player, new JewcraftStatePacket(off, code));
++		}
++		catch(Exception e){
++			log.warn("JewCraft: could not send FallingTree settings to a player", e);
++		}
++	}
++}
+diff --git a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/network/NeoForgePacketHandler.java b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/network/NeoForgePacketHandler.java
+index db3e99a..8ae2d71 100644
+--- a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/network/NeoForgePacketHandler.java
++++ b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/network/NeoForgePacketHandler.java
+@@ -14,17 +14,21 @@ public class NeoForgePacketHandler implements ClientPacketHandler, ServerPacketH
+ 	@SubscribeEvent
+ 	public void register(@NotNull RegisterPayloadHandlersEvent event){
+ 		var registrar = event.registrar(FallingTree.MOD_ID).optional();
+-		
++
+ 		registrar.configurationToClient(FallingTreeConfigPacket.TYPE, FallingTreeConfigPacket.CODEC,
+ 				(packet, sender) -> mod.getPacketUtils().onClientConfigurationPacket(packet.getPacket()));
++
++		// JewCraft: the player's own settings, for the "R. Kelly Mode" screen.
++		registrar.playToClient(JewcraftStatePacket.TYPE, JewcraftStatePacket.CODEC,
++				(packet, context) -> JewcraftState.set(packet.off(), packet.sneakMode()));
+ 	}
+-	
++
+ 	private final FallingTreeCommon<?> mod;
+-	
++
+ 	@Override
+ 	public void registerServer(){
+ 	}
+-	
++
+ 	@Override
+ 	public void registerClient(){
+ 	}

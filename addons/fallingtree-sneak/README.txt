@@ -28,4 +28,9 @@ When Falling Tree itself is updated
   apply, the patch is only about 100 lines and the three touch points are easy to find: SneakMode.flipped(),
   FallingTreeCommon.getSneakModeFor(), and the command registration in the NeoForge ServerCommandRegistrationListener.
 
-Planned: a version with toggles in the game's settings menu (needs a client mod, so every player updates the pack).
+R. Kelly Mode (settings screen, added 5 Dec 2026)
+  A client part of the same jar: an "R. Kelly Mode..." button in the top left of the Options screen opens a screen with two
+  switches (felling on or off, felling while standing or while sneaking). They run /fallingtree toggle and /fallingtree sneak,
+  and the server sends the player their current state (optional message "fallingtree:jewcraft-state") on join and after each change.
+  This one needs the same jar on the players' side: put the jewcraft jar into the Modrinth instance instead of the stock Falling Tree.
+  Players without it keep the chat commands. Keep the jar name the same on the server and in the pack.

@@ -97,6 +97,18 @@ Server only (server-config/server.properties.overrides)
 First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mods).
 
 ## Unreleased
+- Next pack version (1.4.0), plan approved by Gil 5 Dec 2026. Nothing below is live until the pack is re-exported:
+  - Falling Tree "R. Kelly Mode" (5 Dec 2026, Gil asked): the JewCraft Falling Tree build now has a settings screen. A button
+    "R. Kelly Mode..." sits in the top left corner of the Options screen and opens a screen with two switches:
+    (1) tree felling on or off for that player, and (2) whether felling works while standing or while sneaking. The buttons
+    run the same per-player /fallingtree toggle and /fallingtree sneak commands, and the server tells the game the current state
+    when a player joins and after every change (a small optional network message "fallingtree:jewcraft-state"). Source is the
+    patch in addons\fallingtree-sneak, built by GitHub (Build FallingTree (JewCraft)). Because it has a client part, every
+    player needs this jar: it goes into the Modrinth instance in place of the stock Falling Tree 1.21.1.11 and ships in the pack.
+    The commands still work for anyone without it.
+  - Planned for the same version: Distant Horizons 3.4.0 (its Chunky handling now catches a missing Chunky API instead of
+    crashing, which may remove the old Chunky startup crash; unproven until tried), Open Parties and Claims 0.34.1, Chunky 1.4.23
+    for background chunk generation. If the server crashes at start with Chunky, remove only Chunky.
 - JewCraft Greetings 1.1.0, holiday welcome messages (4 Dec 2026, Gil asked): a small server-only mod written for JewCraft
   (source and full options guide in addons\jewcraft-greetings, built with its build.sh against the server's NeoForge 21.1.265 /
   Minecraft 1.21.1 libraries; jar in server-extra-mods, gitignored). The first time each player joins on each night of Hanukkah,
