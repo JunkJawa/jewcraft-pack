@@ -107,6 +107,10 @@ First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mo
   Settings live in server-overrides\config\jewcraftgreetings.json; the mod re-reads that file on every join, so new messages and
   styles need no restart and no new jar. Operators get /greeting status, preview, check, reset and reload.
   What each player already got is kept in world\data\jewcraftgreetings.dat. Players need nothing installed.
+  1.1.0 (before anything was installed, Gil asked): messages for specific players ("players" / "exceptPlayers"), random messages
+  ("random" choices or { "random": [...] } texts, never the same one twice in a row for a player, optional weights and "chance"),
+  everyday greetings with no date ("once": "perDay", optional "weekdays"), and "replacesLaterGreetings" so Hanukkah is not doubled
+  by an everyday welcome. A switched-off example (daily-welcome) is in the settings file. /greeting preview can act as another player.
 - Smart App Control turned off on the server PC (1 Dec 2026, Gil did it): Windows had started blocking mrpack-install-windows.exe (not signed; Code Integrity log, Policy ID 0283ac0f, 3 blocks at 18:25 on 1 Dec), so update-server.ps1 failed at "Building server files from the pack" right after the backup, before anything was swapped. It ran fine on 28 Nov. With it off the tool starts again. Without this the watcher's automatic updates would have failed the same way. Windows Defender stays on.
 - Falling Tree, per-player Shift setting (1 Dec 2026, Gil asked): the server now runs a small patched build of Falling Tree 1.21.1.11
   (jewcraft build, LGPL-3.0, source patch and build notes in addons\fallingtree-sneak, built by .github\workflows\build-fallingtree.yml).
