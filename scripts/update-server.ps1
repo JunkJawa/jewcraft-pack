@@ -31,6 +31,10 @@ $ErrorActionPreference = "Stop"
 $localSettings = Join-Path $PSScriptRoot "settings.local.ps1"
 if (Test-Path $localSettings) { . $localSettings }
 
+# Default Crafty address (the same default watch-server.ps1 uses). Without it the Crafty start command check was skipped
+# and every update ended with "ONE MANUAL STEP", even though the key was set.
+if (-not $CraftyUrl) { $CraftyUrl = "https://localhost:8443" }
+
 # The one start command Crafty should use from now on. It reads neoforge_args.txt,
 # which this script refreshes on every update, so a new NeoForge version needs no Crafty change.
 $StartCommand = "java @user_jvm_args.txt @neoforge_args.txt nogui"

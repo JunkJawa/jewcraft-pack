@@ -97,6 +97,11 @@ Server only (server-config/server.properties.overrides)
 First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mods).
 
 ## Unreleased
+- Update script fix (5 Dec 2026, Gil approved): scripts\update-server.ps1 now sets a default Crafty address (https://localhost:8443,
+  the same default watch-server.ps1 uses). It never had one, so the check of Crafty's start command was skipped every time ("No Crafty
+  key in settings.local.ps1" although the key was set), and each update ended with "ONE MANUAL STEP" and told the watcher not to
+  start the server. From the next update the script finds the start command already correct and the watcher starts the server itself.
+  Seen on the updates of 28 Nov and 5 Dec 2026. Not tested against Crafty yet; the first real proof is the next update.
 - Next pack version (1.4.0), plan approved by Gil 5 Dec 2026. Nothing below is live until the pack is re-exported:
   - Falling Tree "R. Kelly Mode" (5 Dec 2026, Gil asked): the JewCraft Falling Tree build now has a settings screen. A button
     "R. Kelly Mode..." sits beside the Done button of the Options screen (moved from the top left on 5 Dec 2026: it overlapped the FOV slider and the Distant Horizons button) and opens a screen with two switches:
