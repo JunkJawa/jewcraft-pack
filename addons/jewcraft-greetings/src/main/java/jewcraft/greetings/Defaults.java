@@ -21,8 +21,8 @@ final class Defaults {
       "delaySeconds": 3,
       "show": [
         { "type": "title",
-          "title": "<gradient:#FFD54A:#FFFFFF:#4FA3FF><bold>Happy Hanukkah JewCraft!</bold></gradient>",
-          "subtitle": "<#BFE3FF>Happy {nightWord} night of Hanukkah!</#BFE3FF>",
+          "title": "<gradient:#FFD54A:#FFFFFF:#4FA3FF><bold>Happy Hanukkah!</bold></gradient>",
+          "subtitle": "<#BFE3FF>Happy {nightWord} night, JewCraft!</#BFE3FF>",
           "fadeIn": 1, "stay": 5, "fadeOut": 1.5 },
         { "type": "chat",
           "text": "<gold>\\u2721</gold> <gradient:#FFD54A:#4FA3FF><bold>Happy Hanukkah JewCraft!</bold></gradient> <gold>\\u2721</gold><newline><aqua>Happy {nightWord} night of Hanukkah, {player}!</aqua> <yellow>Here are 3 Gelt for you.</yellow>" },

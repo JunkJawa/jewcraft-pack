@@ -58,7 +58,7 @@ Every show item can have: `"delay"` (seconds after the start), `"nights": [1, 8]
 |---|---|
 | `chat` | `text` |
 | `actionbar` | `text`, `seconds` (the line above the hotbar) |
-| `title` | `title`, `subtitle`, `fadeIn`, `stay`, `fadeOut` (seconds) |
+| `title` | `title`, `subtitle`, `fadeIn`, `stay`, `fadeOut` (seconds). Keep it short: titles are 4x size and never wrap, so on a normal screen with Auto GUI scale about 15 characters fit (subtitle about 35). Longer text is cut off at the edges for some players |
 | `bossbar` | `text`, `color` (pink blue red green yellow purple white), `style` (progress notched_6 notched_10 notched_12 notched_20), `seconds`, `progress` (full, countdown, fill or 0 to 1), `darkenSky`, `fog`, `bossMusic` |
 | `tablist` | `header`, `footer`, `seconds` (0 = until they leave) |
 | `sound` | `sound` (any sound id, e.g. `minecraft:ui.toast.challenge_complete`, `minecraft:block.bell.use`, `minecraft:entity.player.levelup`), `volume`, `pitch`, `category` |

@@ -113,6 +113,9 @@ First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mo
   by an everyday welcome. A switched-off example (daily-welcome) is in the settings file. /greeting preview can act as another player.
   Nightly gifts (settings only, 4 Dec 2026, Gil asked): night 1 Gelt x3, 2 Latke x3, 3 Dreidel, then Gelt and Latkes alternate
   (4, 6, 8 Gelt; 5, 7 Latkes). Gelt is the repeat because the pack has no Sufganiyot. Each night's chat line names its gift.
+  Title shortened (4 Dec 2026, after the first joins): "Happy Hanukkah JewCraft!" in bold was too wide for screens with a big GUI
+  scale and was cut off at both edges for some players (titles are drawn at 4x size and never wrap). Title is now "Happy Hanukkah!",
+  subtitle "Happy <night> night, JewCraft!". Chat text unchanged.
 - Smart App Control turned off on the server PC (1 Dec 2026, Gil did it): Windows had started blocking mrpack-install-windows.exe (not signed; Code Integrity log, Policy ID 0283ac0f, 3 blocks at 18:25 on 1 Dec), so update-server.ps1 failed at "Building server files from the pack" right after the backup, before anything was swapped. It ran fine on 28 Nov. With it off the tool starts again. Without this the watcher's automatic updates would have failed the same way. Windows Defender stays on.
 - Falling Tree, per-player Shift setting (1 Dec 2026, Gil asked): the server now runs a small patched build of Falling Tree 1.21.1.11
   (jewcraft build, LGPL-3.0, source patch and build notes in addons\fallingtree-sneak, built by .github\workflows\build-fallingtree.yml).
