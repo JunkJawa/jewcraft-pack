@@ -29,7 +29,7 @@ When Falling Tree itself is updated
   FallingTreeCommon.getSneakModeFor(), and the command registration in the NeoForge ServerCommandRegistrationListener.
 
 R. Kelly Mode (settings screen, added 5 Dec 2026)
-  A client part of the same jar: an "R. Kelly Mode..." button in the top left of the Options screen opens a screen with two
+  A client part of the same jar: an "R. Kelly Mode..." button beside the Done button of the Options screen opens a screen with two
   switches (felling on or off, felling while standing or while sneaking). They run /fallingtree toggle and /fallingtree sneak,
   and the server sends the player their current state (optional message "fallingtree:jewcraft-state") on join and after each change.
   This one needs the same jar on the players' side: put the jewcraft jar into the Modrinth instance instead of the stock Falling Tree.

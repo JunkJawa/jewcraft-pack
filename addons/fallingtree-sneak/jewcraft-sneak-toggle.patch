@@ -286,25 +286,35 @@ index 0000000..c21f959
 +}
 diff --git a/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/client/jewcraft/RKellyOptionsHook.java b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/client/jewcraft/RKellyOptionsHook.java
 new file mode 100644
-index 0000000..ba4934c
+index 0000000..0ef7e1e
 --- /dev/null
 +++ b/neoforge/src/main/java/fr/rakambda/fallingtree/neoforge/client/jewcraft/RKellyOptionsHook.java
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,93 @@
 +package fr.rakambda.fallingtree.neoforge.client.jewcraft;
 +
 +import fr.rakambda.fallingtree.neoforge.network.JewcraftState;
 +import net.minecraft.client.Minecraft;
++import net.minecraft.client.gui.components.AbstractWidget;
 +import net.minecraft.client.gui.components.Button;
 +import net.minecraft.client.gui.screens.options.OptionsScreen;
++import net.minecraft.network.chat.CommonComponents;
 +import net.minecraft.network.chat.Component;
 +import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 +import net.neoforged.neoforge.client.event.ScreenEvent;
 +import net.neoforged.neoforge.common.NeoForge;
++import java.util.ArrayList;
++import java.util.List;
 +
 +/**
-+ * JewCraft: adds an "R. Kelly Mode..." button to the Options screen (top left corner).
++ * JewCraft: adds an "R. Kelly Mode..." button to the Options screen.
++ * The top of that screen is crowded (title, FOV slider, other mods' buttons), so the button goes beside the Done
++ * button at the bottom. It takes the first spot that does not overlap any other widget.
 + */
 +public class RKellyOptionsHook{
++	private static final int WIDTH = 110;
++	private static final int HEIGHT = 20;
++	private static final int GAP = 6;
++
 +	public static void register(){
 +		NeoForge.EVENT_BUS.addListener(RKellyOptionsHook::onScreenInit);
 +		NeoForge.EVENT_BUS.addListener(RKellyOptionsHook::onLogout);
@@ -314,10 +324,59 @@ index 0000000..ba4934c
 +		if(!(event.getScreen() instanceof OptionsScreen options)){
 +			return;
 +		}
++
++		var widgets = new ArrayList<AbstractWidget>();
++		for(var listener : event.getListenersList()){
++			if(listener instanceof AbstractWidget widget){
++				widgets.add(widget);
++			}
++		}
++
++		AbstractWidget done = null;
++		for(var widget : widgets){
++			if(widget instanceof Button button && CommonComponents.GUI_DONE.equals(button.getMessage())){
++				done = widget;
++				break;
++			}
++		}
++
++		List<int[]> spots = new ArrayList<>();
++		if(done != null){
++			spots.add(new int[]{done.getX() + done.getWidth() + GAP, done.getY()});
++			spots.add(new int[]{done.getX() - WIDTH - GAP, done.getY()});
++		}
++		spots.add(new int[]{options.width - WIDTH - GAP, options.height - HEIGHT - GAP});
++		spots.add(new int[]{GAP, options.height - HEIGHT - GAP});
++
++		var chosen = spots.get(spots.size() - 1);
++		for(var spot : spots){
++			if(spot[0] < 0 || spot[0] + WIDTH > options.width){
++				continue;
++			}
++			var clear = true;
++			for(var widget : widgets){
++				if(overlaps(spot[0], spot[1], widget)){
++					clear = false;
++					break;
++				}
++			}
++			if(clear){
++				chosen = spot;
++				break;
++			}
++		}
++
 +		var button = Button.builder(Component.literal("R. Kelly Mode..."), b -> Minecraft.getInstance().setScreen(new RKellyModeScreen(options)))
-+				.bounds(6, 6, 110, 20)
++				.bounds(chosen[0], chosen[1], WIDTH, HEIGHT)
 +				.build();
 +		event.addListener(button);
++	}
++
++	private static boolean overlaps(int x, int y, AbstractWidget other){
++		return x < other.getX() + other.getWidth()
++				&& x + WIDTH > other.getX()
++				&& y < other.getY() + other.getHeight()
++				&& y + HEIGHT > other.getY();
 +	}
 +
 +	private static void onLogout(ClientPlayerNetworkEvent.LoggingOut event){
