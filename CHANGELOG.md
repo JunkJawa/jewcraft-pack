@@ -97,6 +97,16 @@ Server only (server-config/server.properties.overrides)
 First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mods).
 
 ## Unreleased
+- JewCraft Greetings 1.0.0, holiday welcome messages (4 Dec 2026, Gil asked): a small server-only mod written for JewCraft
+  (source and full options guide in addons\jewcraft-greetings, built with its build.sh against the server's NeoForge 21.1.265 /
+  Minecraft 1.21.1 libraries; jar in server-extra-mods, gitignored). The first time each player joins on each night of Hanukkah,
+  from sunset in Orlando (sunset worked out per day, Eastern time), they get a "Happy Hanukkah JewCraft!" title with
+  "Happy first/second/... night of Hanukkah!", a chat line, a sound, a menorah of flame particles with that night's candles lit,
+  two firework pictures (nothing real is spawned, so they cannot hurt anyone) and 3 Gelt (shalomcraft:gelt, ShalomCraft 0.4.1).
+  Hanukkah is set by Hebrew date (25 Kislev), so it comes back by itself every year; 2026 runs from sunset 4 Dec to sunset 12 Dec.
+  Settings live in server-overrides\config\jewcraftgreetings.json; the mod re-reads that file on every join, so new messages and
+  styles need no restart and no new jar. Operators get /greeting status, preview, check, reset and reload.
+  What each player already got is kept in world\data\jewcraftgreetings.dat. Players need nothing installed.
 - Smart App Control turned off on the server PC (1 Dec 2026, Gil did it): Windows had started blocking mrpack-install-windows.exe (not signed; Code Integrity log, Policy ID 0283ac0f, 3 blocks at 18:25 on 1 Dec), so update-server.ps1 failed at "Building server files from the pack" right after the backup, before anything was swapped. It ran fine on 28 Nov. With it off the tool starts again. Without this the watcher's automatic updates would have failed the same way. Windows Defender stays on.
 - Falling Tree, per-player Shift setting (1 Dec 2026, Gil asked): the server now runs a small patched build of Falling Tree 1.21.1.11
   (jewcraft build, LGPL-3.0, source patch and build notes in addons\fallingtree-sneak, built by .github\workflows\build-fallingtree.yml).

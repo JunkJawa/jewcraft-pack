@@ -9,3 +9,6 @@ crash-reports/
 reports/
 scripts/settings.local.ps1
 server-extra-mods/*.jar
+
+# Local builds of the add-ons
+addons/*/build/

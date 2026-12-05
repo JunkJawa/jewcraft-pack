@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "jewcraftgreetings"
+version = "1.0.0"
+displayName = "JewCraft Greetings"
+authors = "JewCraft"
+description = '''
+Holiday welcome messages and gifts for JewCraft. Server side only. Settings in config/jewcraftgreetings.json.
+'''
+
+[[dependencies.jewcraftgreetings]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.jewcraftgreetings]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
