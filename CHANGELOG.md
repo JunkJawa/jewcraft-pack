@@ -122,6 +122,10 @@ First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mo
     (checked every jar). Risk: without it the server no longer builds or sends far terrain, so players only see it where
     Chunksmith pre-generated AND they have Chunksmith in their game. Do this only after Chunksmith works with Distant Horizons
     still on the server. To undo, put the # back and update; the world and the database are not touched either way.
+  - WAITING ON UPDATES (5 Dec 2026, Gil asked for a reminder): the mod create_mekanism_compat is switched off in the test instance.
+    It refuses to load with Mekanism and Mekanism Generators 10.7.17.83 (it needs both at 10.7.19 or above). Re-enable it when both
+    Mekanism mods are updated to 10.7.19 or newer (10.7.19.85 already exists on Modrinth; Applied Mekanistics 1.6.3 accepts it).
+    Update both Mekanism mods together, on the server too.
   - Planned for the same version: Distant Horizons 3.4.0 (its Chunky handling now catches a missing Chunky API instead of
     crashing, which may remove the old Chunky startup crash; unproven until tried), Open Parties and Claims 0.34.1, Chunky 1.4.23
     for background chunk generation. If the server crashes at start with Chunky, remove only Chunky.
