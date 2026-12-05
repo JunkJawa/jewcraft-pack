@@ -106,6 +106,10 @@ First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mo
     patch in addons\fallingtree-sneak, built by GitHub (Build FallingTree (JewCraft)). Because it has a client part, every
     player needs this jar: it goes into the Modrinth instance in place of the stock Falling Tree 1.21.1.11 and ships in the pack.
     The commands still work for anyone without it.
+  - Distant Horizons server limits (5 Dec 2026, Gil asked for faster far terrain): server-overrides\config\DistantHorizons.toml now has
+    maxGenerationRequestDistance = 128 (was 64) and generationRequestRateLimit = 4 (was 2). These were lowered on 1.1.0 for lag and the
+    home upload speed, so watch the server and the watcher's hot-CPU check after the update. Server only. Players can also pre-build far
+    terrain with /dh pregen start minecraft:overworld <x> <z> <radius in chunks> (ops only; /dh pregen status, /dh pregen stop).
   - Planned for the same version: Distant Horizons 3.4.0 (its Chunky handling now catches a missing Chunky API instead of
     crashing, which may remove the old Chunky startup crash; unproven until tried), Open Parties and Claims 0.34.1, Chunky 1.4.23
     for background chunk generation. If the server crashes at start with Chunky, remove only Chunky.
