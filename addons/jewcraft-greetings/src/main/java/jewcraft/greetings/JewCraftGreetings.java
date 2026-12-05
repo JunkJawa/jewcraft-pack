@@ -85,13 +85,20 @@ public final class JewCraftGreetings {
         GreetData data = GreetData.get(server);
         UUID id = p.getUUID();
         int started = 0;
+        boolean replaced = false;   // an earlier greeting with "replacesLaterGreetings" fired on this join
+        String name = p.getGameProfile().getName();
         for (GreetConfig.Greeting g : cfg.greetings) {
-            if (!g.enabled || (fromTimer && !g.greetOnline)) continue;
+            if (!g.enabled || (fromTimer && !g.greetOnline) || !g.isFor(name, id)) continue;
             TimeMath.Active a = g.activeAt(now, cfg.place);
             if (a == null) continue;
             String key = g.key(a);
             if (key == null && fromTimer) continue;
             if (key != null && data.has(id, key)) continue;
+            if (replaced) {             // replaced by a greeting higher up the list: count it as had for this period
+                if (key != null) data.add(id, key);
+                continue;
+            }
+            if (g.replacesLater) replaced = true;
             String pend = id + "|" + (key == null ? g.id + "|join" + System.nanoTime() : key);
             if (!PENDING.add(pend)) continue;
             started++;
@@ -104,7 +111,7 @@ public final class JewCraftGreetings {
                     data.add(id, key);
                 }
                 GreetConfig.LOG.info("[JewCraft Greetings] greeting {}: {} night {}", q.getGameProfile().getName(), g.id, a.night());
-                Shows.run(server, q, cfg, g, a, false);
+                Shows.run(server, q, cfg, g, a, false, null);
             });
         }
         return started;
@@ -125,8 +132,11 @@ public final class JewCraftGreetings {
                 .then(Commands.literal("preview")
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(ids(), b))
-                                .executes(c -> preview(c, -1))
-                                .then(Commands.argument("night", IntegerArgumentType.integer(1, 400)).executes(c -> preview(c, IntegerArgumentType.getInteger(c, "night"))))))
+                                .executes(c -> preview(c, -1, null))
+                                .then(Commands.argument("night", IntegerArgumentType.integer(1, 400))
+                                        .executes(c -> preview(c, IntegerArgumentType.getInteger(c, "night"), null))
+                                        .then(Commands.argument("asPlayer", StringArgumentType.word())
+                                                .executes(c -> preview(c, IntegerArgumentType.getInteger(c, "night"), StringArgumentType.getString(c, "asPlayer")))))))
                 .then(Commands.literal("reset")
                         .then(Commands.argument("players", EntityArgument.players()).executes(c -> {
                             Collection<ServerPlayer> ps = EntityArgument.getPlayers(c, "players");
@@ -143,7 +153,7 @@ public final class JewCraftGreetings {
         return l;
     }
 
-    private static int preview(CommandContext<CommandSourceStack> c, int night) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int preview(CommandContext<CommandSourceStack> c, int night, String asName) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         String id = StringArgumentType.getString(c, "id");
         GreetConfig cfg = GreetConfig.get();
@@ -153,8 +163,8 @@ public final class JewCraftGreetings {
             TimeMath.Active real = g.activeAt(now, cfg.place);
             int n = night > 0 ? night : real != null ? real.night() : 1;
             TimeMath.Active a = new TimeMath.Active(now.toLocalDate(), n, now, now);
-            c.getSource().sendSuccess(() -> Component.literal("Preview of " + g.id + ", night " + n + " (gifts and commands skipped):"), false);
-            Shows.run(c.getSource().getServer(), p, cfg, g, a, true);
+            c.getSource().sendSuccess(() -> Component.literal("Preview of " + g.id + ", night " + n + (asName == null ? "" : " as " + asName) + " (gifts and commands skipped):"), false);
+            Shows.run(c.getSource().getServer(), p, cfg, g, a, true, asName);
             return 1;
         }
         c.getSource().sendFailure(Component.literal("No greeting called \"" + id + "\". Try /greeting status."));
@@ -170,7 +180,7 @@ public final class JewCraftGreetings {
         lines.add("Place: " + cfg.place.name() + ", now " + now.format(WHEN) + ", sunset today " + (sunset == null ? "none" : sunset.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))));
         for (GreetConfig.Greeting g : cfg.greetings) {
             TimeMath.Active a = g.activeAt(now, cfg.place);
-            lines.add(" - " + g.id + (g.enabled ? "" : " (off)") + ": " + (a == null ? "not on right now" : "night " + a.night() + " of " + g.nights + ", until " + a.end().format(WHEN)));
+            lines.add(" - " + g.id + (g.enabled ? "" : " (off)") + (g.everyDay ? " (every day)" : "") + (g.players.isEmpty() ? "" : " (only " + String.join(", ", g.players) + ")") + ": " + (a == null ? "not on right now" : "night " + a.night() + " of " + g.nights + ", until " + a.end().format(WHEN)));
         }
         for (String w : cfg.warnings) lines.add("Warning: " + w);
         if (GreetConfig.lastError != null) lines.add("Problem: " + GreetConfig.lastError);

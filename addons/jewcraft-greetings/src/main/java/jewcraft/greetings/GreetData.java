@@ -16,6 +16,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 /** Remembers which greetings each player already got (saved as world/data/jewcraftgreetings.dat). */
 final class GreetData extends SavedData {
     private final Map<UUID, Set<String>> given = new HashMap<>();
+    private final Map<UUID, Map<String, Integer>> picks = new HashMap<>();   // last random choice, so it is not repeated
 
     static GreetData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(
@@ -33,6 +34,15 @@ final class GreetData extends SavedData {
                 d.given.put(UUID.fromString(key), set);
             } catch (IllegalArgumentException ignored) { }
         }
+        CompoundTag pk = tag.getCompound("picks");
+        for (String key : pk.getAllKeys()) {
+            try {
+                CompoundTag one = pk.getCompound(key);
+                Map<String, Integer> m = new HashMap<>();
+                for (String k : one.getAllKeys()) m.put(k, one.getInt(k));
+                d.picks.put(UUID.fromString(key), m);
+            } catch (IllegalArgumentException ignored) { }
+        }
         return d;
     }
 
@@ -45,6 +55,13 @@ final class GreetData extends SavedData {
             players.put(e.getKey().toString(), list);
         }
         tag.put("players", players);
+        CompoundTag pk = new CompoundTag();
+        for (Map.Entry<UUID, Map<String, Integer>> e : picks.entrySet()) {
+            CompoundTag one = new CompoundTag();
+            for (Map.Entry<String, Integer> x : e.getValue().entrySet()) one.putInt(x.getKey(), x.getValue());
+            pk.put(e.getKey().toString(), one);
+        }
+        tag.put("picks", pk);
         return tag;
     }
 
@@ -54,6 +71,15 @@ final class GreetData extends SavedData {
         Set<String> s = given.computeIfAbsent(player, k -> new LinkedHashSet<>());
         s.add(key);
         while (s.size() > 300) { s.remove(s.iterator().next()); } // keep the file small
+        setDirty();
+    }
+
+    Integer lastPick(UUID player, String key) { Map<String, Integer> m = picks.get(player); return m == null ? null : m.get(key); }
+
+    void setPick(UUID player, String key, int index) {
+        Map<String, Integer> m = picks.computeIfAbsent(player, k -> new HashMap<>());
+        m.put(key, index);
+        if (m.size() > 300) m.remove(m.keySet().iterator().next());
         setDirty();
     }
 

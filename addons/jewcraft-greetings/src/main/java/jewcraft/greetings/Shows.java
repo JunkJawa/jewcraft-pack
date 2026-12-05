@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.core.Holder;
@@ -57,10 +58,10 @@ import org.joml.Vector3f;
 final class Shows {
     private Shows() {}
 
-    static Map<String, String> placeholders(ServerPlayer p, GreetConfig cfg, GreetConfig.Greeting g, TimeMath.Active a) {
+    static Map<String, String> placeholders(String playerName, MinecraftServer server, GreetConfig cfg, GreetConfig.Greeting g, TimeMath.Active a) {
         Map<String, String> m = new HashMap<>();
         String word = TimeMath.ordinalWord(a.night());
-        m.put("player", p.getGameProfile().getName());
+        m.put("player", playerName);
         m.put("night", String.valueOf(a.night()));
         m.put("day", String.valueOf(a.night()));
         m.put("nightWord", word);
@@ -75,7 +76,7 @@ final class Shows {
         m.put("sunset", sunset == null ? "?" : sunset.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US)));
         m.put("date", now.format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.US)));
         m.put("year", String.valueOf(now.getYear()));
-        m.put("online", String.valueOf(p.getServer().getPlayerCount()));
+        m.put("online", String.valueOf(server.getPlayerCount()));
         return m;
     }
 
@@ -84,46 +85,140 @@ final class Shows {
         return s;
     }
 
-    /** Plays every show item, each at its own delay. preview = true skips gifts and commands. */
-    static void run(MinecraftServer server, ServerPlayer player, GreetConfig cfg, GreetConfig.Greeting g, TimeMath.Active a, boolean preview) {
-        Map<String, String> ph = placeholders(player, cfg, g, a);
-        UUID id = player.getUUID();
-        for (JsonObject item : g.show) {
+    /** Everything one greeting needs while it plays for one player. */
+    static final class Ctx {
+        final MinecraftServer server; final UUID id; final String name; final GreetConfig.Greeting g; final boolean preview; final Map<String, String> ph;
+        final int night;
+        Ctx(MinecraftServer server, UUID id, String name, GreetConfig.Greeting g, int night, boolean preview, Map<String, String> ph) {
+            this.server = server; this.id = id; this.name = name; this.g = g; this.night = night; this.preview = preview; this.ph = ph;
+        }
+    }
+
+    /**
+     * Plays every show item, each at its own delay. preview = true skips gifts and commands and does not change saved picks.
+     * asName: in a preview, act as if this player joined (for "players" lists and {player}); null = the real player.
+     */
+    static void run(MinecraftServer server, ServerPlayer player, GreetConfig cfg, GreetConfig.Greeting g, TimeMath.Active a, boolean preview, String asName) {
+        String name = asName != null ? asName : player.getGameProfile().getName();
+        Ctx c = new Ctx(server, player.getUUID(), name, g, a.night(), preview, placeholders(name, server, cfg, g, a));
+        runItems(c, g.show);
+    }
+
+    static void runItems(Ctx c, List<JsonObject> items) {
+        for (JsonObject item : items) {
             if (!GreetConfig.bool(item, "enabled", true)) continue;
             if (item.has("nights") && item.get("nights").isJsonArray()) {
                 boolean ok = false;
-                for (JsonElement e : item.getAsJsonArray("nights")) if (e.isJsonPrimitive() && e.getAsInt() == a.night()) ok = true;
+                for (JsonElement e : item.getAsJsonArray("nights")) if (e.isJsonPrimitive() && e.getAsInt() == c.night) ok = true;
                 if (!ok) continue;
             }
-            int delay = ticks(num(item, "delay", 0, ph));
+            if (!GreetConfig.allowed(GreetConfig.names(item.get("players")), GreetConfig.names(item.get("exceptPlayers")), c.name, c.preview ? null : c.id)) continue;
+            if (item.has("chance") && ThreadLocalRandom.current().nextDouble() >= num(item, "chance", 1, c.ph)) continue;
+            int delay = ticks(num(item, "delay", 0, c.ph));
             Scheduler.later(delay, () -> {
-                ServerPlayer p = server.getPlayerList().getPlayer(id);
+                ServerPlayer p = c.server.getPlayerList().getPlayer(c.id);
                 if (p == null) return;
                 try {
-                    one(server, p, item, ph, preview);
+                    one(c, p, item);
                 } catch (Exception e) {
-                    GreetConfig.LOG.warn("[JewCraft Greetings] {}: a \"{}\" item failed: {}", g.id, GreetConfig.str(item, "type", "?"), e.toString());
+                    GreetConfig.LOG.warn("[JewCraft Greetings] {}: a \"{}\" item failed: {}", c.g.id, GreetConfig.str(item, "type", "?"), e.toString());
                 }
             });
         }
     }
 
-    private static void one(MinecraftServer server, ServerPlayer p, JsonObject o, Map<String, String> ph, boolean preview) {
+    /** A stable name for one show item, used to remember the last random pick per player. */
+    private static String itemKey(Ctx c, JsonObject item) { return c.g.id + ":" + Integer.toHexString(item.toString().hashCode()); }
+
+    /** Picks an index by weight. With noRepeat, the player's previous pick for this key is left out (when there is another). */
+    private static int pick(Ctx c, String key, double[] weights, boolean noRepeat) {
+        int n = weights.length;
+        if (n == 0) return -1;
+        if (n == 1) return 0;
+        GreetData data = GreetData.get(c.server);
+        Integer last = noRepeat ? data.lastPick(c.id, key) : null;
+        double total = 0;
+        for (int i = 0; i < n; i++) if (last == null || i != last) total += Math.max(0, weights[i]);
+        int chosen = -1;
+        if (total <= 0) chosen = ThreadLocalRandom.current().nextInt(n);
+        else {
+            double r = ThreadLocalRandom.current().nextDouble() * total;
+            for (int i = 0; i < n; i++) {
+                if (last != null && i == last) continue;
+                r -= Math.max(0, weights[i]);
+                if (r < 0) { chosen = i; break; }
+            }
+            if (chosen < 0) for (int i = n - 1; i >= 0; i--) if (last == null || i != last) { chosen = i; break; }
+        }
+        if (!c.preview) data.setPick(c.id, key, chosen);
+        return chosen;
+    }
+
+    /** type "random": plays one of its "choices" (a text, a show item, a list of items, or { "weight": 2, "show": [...] }). */
+    private static void random(Ctx c, JsonObject o) {
+        JsonElement ch = o.get("choices");
+        if (ch == null || !ch.isJsonArray()) return;
+        JsonObject template = o.has("template") && o.get("template").isJsonObject() ? o.getAsJsonObject("template") : null;
+        List<List<JsonObject>> options = new ArrayList<>();
+        List<Double> weights = new ArrayList<>();
+        for (JsonElement el : ch.getAsJsonArray()) {
+            List<JsonObject> items = new ArrayList<>();
+            double w = 1;
+            if (el.isJsonPrimitive()) {
+                JsonObject t = template == null ? new JsonObject() : template.deepCopy();
+                if (!t.has("type")) t.addProperty("type", "chat");
+                String type = GreetConfig.str(t, "type", "chat").toLowerCase(Locale.ROOT);
+                t.addProperty(type.equals("title") ? "title" : type.equals("tablist") ? "header" : "text", el.getAsString());
+                items.add(t);
+            } else if (el.isJsonArray()) {
+                for (JsonElement x : el.getAsJsonArray()) if (x.isJsonObject()) items.add(x.getAsJsonObject());
+            } else if (el.isJsonObject()) {
+                JsonObject eo = el.getAsJsonObject();
+                w = GreetConfig.num(eo, "weight", 1);
+                if (eo.has("show") && eo.get("show").isJsonArray()) { for (JsonElement x : eo.getAsJsonArray("show")) if (x.isJsonObject()) items.add(x.getAsJsonObject()); }
+                else items.add(eo);
+            }
+            if (!items.isEmpty()) { options.add(items); weights.add(w); }
+        }
+        double[] ws = new double[weights.size()];
+        for (int i = 0; i < ws.length; i++) ws[i] = weights.get(i);
+        int i = pick(c, itemKey(c, o), ws, GreetConfig.bool(o, "noRepeat", true));
+        if (i >= 0) runItems(c, options.get(i));
+    }
+
+    /** A text field; { "random": [ ... ] } picks one of the texts (not the same as last time for this player). */
+    private static Component txt(Ctx c, JsonObject o, String field) {
+        JsonElement el = o.get(field);
+        if (el != null && el.isJsonObject() && el.getAsJsonObject().has("random") && el.getAsJsonObject().get("random").isJsonArray()) {
+            JsonArray arr = el.getAsJsonObject().getAsJsonArray("random");
+            if (arr.isEmpty()) return null;
+            double[] ws = new double[arr.size()];
+            java.util.Arrays.fill(ws, 1);
+            int i = pick(c, itemKey(c, o) + "/" + field, ws, GreetConfig.bool(el.getAsJsonObject(), "noRepeat", true));
+            el = arr.get(Math.max(0, i));
+        }
+        return text(el, c.ph, c.server);
+    }
+
+    private static void one(Ctx cx, ServerPlayer p, JsonObject o) {
+        MinecraftServer server = cx.server;
+        Map<String, String> ph = cx.ph;
+        boolean preview = cx.preview;
         String type = GreetConfig.str(o, "type", "").toLowerCase(Locale.ROOT);
         switch (type) {
             case "chat", "message" -> {
-                Component c = text(o.get("text"), ph, server);
+                Component c = txt(cx, o, "text");
                 if (c != null) for (ServerPlayer t : audience(server, p, o, "player")) t.sendSystemMessage(c);
             }
             case "actionbar" -> {
-                Component c = text(o.get("text"), ph, server);
+                Component c = txt(cx, o, "text");
                 if (c == null) return;
                 List<UUID> who = ids(audience(server, p, o, "player"));
                 Scheduler.every(0, 40, Math.max(0, ticks(num(o, "seconds", 3, ph)) - 60), k -> send(server, who, new ClientboundSetActionBarTextPacket(c)));
             }
             case "title" -> {
-                Component title = text(o.get("title"), ph, server);
-                Component sub = text(o.get("subtitle"), ph, server);
+                Component title = txt(cx, o, "title");
+                Component sub = txt(cx, o, "subtitle");
                 for (ServerPlayer t : audience(server, p, o, "player")) {
                     t.connection.send(new ClientboundSetTitlesAnimationPacket(ticks(num(o, "fadeIn", 1, ph)), ticks(num(o, "stay", 4, ph)), ticks(num(o, "fadeOut", 1, ph))));
                     if (sub != null) t.connection.send(new ClientboundSetSubtitleTextPacket(sub));
@@ -131,7 +226,7 @@ final class Shows {
                 }
             }
             case "bossbar" -> {
-                Component c = text(o.get("text"), ph, server);
+                Component c = txt(cx, o, "text");
                 if (c == null) return;
                 BossEvent.BossBarColor color = BossEvent.BossBarColor.byName(GreetConfig.str(o, "color", "yellow").toLowerCase(Locale.ROOT));
                 BossEvent.BossBarOverlay style = BossEvent.BossBarOverlay.byName(GreetConfig.str(o, "style", "progress").toLowerCase(Locale.ROOT));
@@ -154,8 +249,8 @@ final class Shows {
                 Scheduler.later(total, bar::removeAllPlayers);
             }
             case "tablist" -> {
-                Component h = text(o.get("header"), ph, server);
-                Component f = text(o.get("footer"), ph, server);
+                Component h = txt(cx, o, "header");
+                Component f = txt(cx, o, "footer");
                 List<UUID> who = ids(audience(server, p, o, "player"));
                 send(server, who, new ClientboundTabListPacket(h == null ? Component.empty() : h, f == null ? Component.empty() : f));
                 int secs = ticks(num(o, "seconds", 0, ph));
@@ -170,6 +265,7 @@ final class Shows {
                 for (ServerPlayer t : audience(server, p, o, "player"))
                     t.connection.send(new ClientboundSoundPacket(sound, src, t.getX(), t.getY(), t.getZ(), vol, pitch, t.getRandom().nextLong()));
             }
+            case "random" -> random(cx, o);
             case "particles" -> particles(server, p, o, ph);
             case "firework" -> fireworks(server, p, o, ph);
             case "give" -> {

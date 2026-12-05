@@ -10,13 +10,16 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
@@ -25,7 +28,7 @@ final class GreetConfig {
     static final Logger LOG = LogUtils.getLogger();
     static final String FILE_NAME = "jewcraftgreetings.json";
     static final Set<String> TYPES = Set.of("chat", "message", "actionbar", "title", "bossbar", "tablist", "sound",
-            "particles", "firework", "give", "command");
+            "particles", "firework", "give", "command", "random");
 
     final TimeMath.Place place;
     final List<Greeting> greetings;
@@ -38,7 +41,9 @@ final class GreetConfig {
 
     static final class Greeting {
         String id, name, repeat, once;
-        boolean enabled, eve, greetOnline;
+        boolean enabled, eve, greetOnline, everyDay, replacesLater;
+        Set<String> players = Set.of(), exceptPlayers = Set.of();
+        Set<DayOfWeek> weekdays = Set.of();
         LocalDate date;
         int[] hebrew;
         int nights;
@@ -47,13 +52,19 @@ final class GreetConfig {
         List<JsonObject> show = new ArrayList<>();
 
         TimeMath.Active activeAt(ZonedDateTime now, TimeMath.Place place) {
-            return TimeMath.findActive(now, place, date, repeat, hebrew, nights, startsAt, endsAt, eve);
+            TimeMath.Active a = everyDay ? TimeMath.findDaily(now, place, startsAt)
+                    : TimeMath.findActive(now, place, date, repeat, hebrew, nights, startsAt, endsAt, eve);
+            if (a != null && !weekdays.isEmpty() && !weekdays.contains(a.occurrence().getDayOfWeek())) return null;
+            return a;
         }
+
+        boolean isFor(String playerName, UUID id) { return allowed(players, exceptPlayers, playerName, id); }
 
         /** The "already got it" key for the player, or null when it should show on every join. */
         String key(TimeMath.Active a) {
             switch (once) {
                 case "everyjoin": return null;
+                case "perday": return id + "|" + a.occurrence() + "|night" + a.night();
                 case "peroccurrence": case "once": case "perholiday": return id + "|" + a.occurrence();
                 default: return id + "|" + a.occurrence() + "|night" + a.night();
             }
@@ -172,7 +183,12 @@ final class GreetConfig {
                 g.nights = (int) Math.max(1, num(o, "nights", num(o, "days", 1)));
                 g.delaySeconds = num(o, "delaySeconds", 3);
                 g.greetOnline = bool(o, "alsoGreetPlayersAlreadyOnline", false);
-                g.startsAt = TimeMath.TimeRule.parse(str(o, "startsAt", "sunset"));
+                g.everyDay = !o.has("hebrewDate") && !o.has("date");
+                g.startsAt = TimeMath.TimeRule.parse(str(o, "startsAt", g.everyDay ? "midnight" : "sunset"));
+                g.replacesLater = bool(o, "replacesLaterGreetings", false);
+                g.players = names(o.get("players"));
+                g.exceptPlayers = names(o.get("exceptPlayers"));
+                for (String d : names(o.get("weekdays"))) g.weekdays = addDay(g.weekdays, d);
                 g.endsAt = o.has("endsAt") ? TimeMath.TimeRule.parse(str(o, "endsAt", "sunset")) : g.startsAt;
                 g.eve = bool(o, "startEveningBefore", g.startsAt.isEvening());
                 if (o.has("hebrewDate")) {
@@ -181,8 +197,6 @@ final class GreetConfig {
                     g.hebrew = md;
                 } else if (o.has("date")) {
                     g.date = LocalDate.parse(str(o, "date", "").trim());
-                } else {
-                    throw new IllegalArgumentException("needs a \"date\" (like \"2026-12-04\") or a \"hebrewDate\" (like \"25 Kislev\")");
                 }
                 if (o.has("show") && o.get("show").isJsonArray()) {
                     int k = 0;
@@ -216,5 +230,28 @@ final class GreetConfig {
     static boolean bool(JsonObject o, String k, boolean def) {
         JsonElement e = o.get(k);
         return e != null && e.isJsonPrimitive() ? e.getAsBoolean() : def;
+    }
+
+    /** A name or a list of names (or UUIDs), lower case. */
+    static Set<String> names(JsonElement e) {
+        Set<String> out = new HashSet<>();
+        if (e == null || e.isJsonNull()) return out;
+        if (e.isJsonArray()) { for (JsonElement x : e.getAsJsonArray()) if (x.isJsonPrimitive()) out.add(x.getAsString().trim().toLowerCase(Locale.ROOT)); }
+        else if (e.isJsonPrimitive()) out.add(e.getAsString().trim().toLowerCase(Locale.ROOT));
+        out.remove("");
+        return out;
+    }
+
+    /** True if the player may get it: on the "players" list (when there is one) and not on "exceptPlayers". */
+    static boolean allowed(Set<String> only, Set<String> except, String name, UUID id) {
+        String n = name.toLowerCase(Locale.ROOT), u = id == null ? "" : id.toString().toLowerCase(Locale.ROOT);
+        if (!only.isEmpty() && !only.contains(n) && !only.contains(u)) return false;
+        return !except.contains(n) && !except.contains(u);
+    }
+
+    private static Set<DayOfWeek> addDay(Set<DayOfWeek> set, String d) {
+        Set<DayOfWeek> s = new HashSet<>(set);
+        for (DayOfWeek w : DayOfWeek.values()) if (w.name().toLowerCase(Locale.ROOT).startsWith(d.length() >= 3 ? d.substring(0, 3) : d)) s.add(w);
+        return s;
     }
 }

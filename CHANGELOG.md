@@ -97,7 +97,7 @@ Server only (server-config/server.properties.overrides)
 First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mods).
 
 ## Unreleased
-- JewCraft Greetings 1.0.0, holiday welcome messages (4 Dec 2026, Gil asked): a small server-only mod written for JewCraft
+- JewCraft Greetings 1.1.0, holiday welcome messages (4 Dec 2026, Gil asked): a small server-only mod written for JewCraft
   (source and full options guide in addons\jewcraft-greetings, built with its build.sh against the server's NeoForge 21.1.265 /
   Minecraft 1.21.1 libraries; jar in server-extra-mods, gitignored). The first time each player joins on each night of Hanukkah,
   from sunset in Orlando (sunset worked out per day, Eastern time), they get a "Happy Hanukkah JewCraft!" title with

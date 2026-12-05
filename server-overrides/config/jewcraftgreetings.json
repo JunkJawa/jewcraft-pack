@@ -12,6 +12,7 @@
       "startsAt": "sunset",
       "once": "perNight",
       "delaySeconds": 3,
+      "replacesLaterGreetings": true,
       "show": [
         { "type": "title",
           "title": "<gradient:#FFD54A:#FFFFFF:#4FA3FF><bold>Happy Hanukkah JewCraft!</bold></gradient>",
@@ -24,6 +25,24 @@
         { "type": "firework", "delay": 1, "count": 2, "spacing": 0.6, "shape": "large_ball",
           "colors": ["#4FA3FF", "#FFFFFF", "#FFD54A"], "fadeColors": ["#FFFFFF"], "twinkle": true, "trail": true, "rise": 1.2 },
         { "type": "give", "item": "shalomcraft:gelt", "count": 3 }
+      ]
+    },
+    {
+      // EXAMPLE, switched off ("enabled": false). An everyday welcome: first join of each day, one random line,
+      // plus an extra line only Elliot sees. During Hanukkah it is skipped, because Hanukkah above "replacesLaterGreetings".
+      "id": "daily-welcome",
+      "name": "Daily welcome",
+      "enabled": false,
+      "once": "perDay",
+      "startsAt": "midnight",
+      "show": [
+        { "type": "random",
+          "choices": [
+            "<gold>Welcome back to JewCraft, {player}!</gold>",
+            "<aqua>Shalom, {player}! Good to see you.</aqua>",
+            "<green>{player} is here. Let the building begin!</green>"
+          ] },
+        { "type": "chat", "players": ["myers_elliot"], "text": "<light_purple>Elliot! The server missed you.</light_purple>" }
       ]
     }
   ]

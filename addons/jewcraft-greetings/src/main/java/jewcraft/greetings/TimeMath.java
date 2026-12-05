@@ -222,6 +222,14 @@ public final class TimeMath {
         return null;
     }
 
+    /** For a greeting with no date: today's period, from the day boundary (e.g. midnight or sunset) to the next one. */
+    public static Active findDaily(ZonedDateTime now, Place place, TimeRule boundary) {
+        LocalDate today = now.withZoneSameInstant(place.zone()).toLocalDate();
+        ZonedDateTime s = boundary.on(today, place);
+        if (!now.isBefore(s)) return new Active(today, 1, s, boundary.on(today.plusDays(1), place));
+        return new Active(today.minusDays(1), 1, boundary.on(today.minusDays(1), place), s);
+    }
+
     // ---------------------------------------------------------------- words
 
     private static final String[] WORDS = {"zeroth", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth",
