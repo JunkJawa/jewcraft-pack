@@ -99,7 +99,7 @@ First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mo
 ## Unreleased
 - Next pack version (1.4.0), plan approved by Gil 5 Dec 2026. Nothing below is live until the pack is re-exported:
   - Falling Tree "R. Kelly Mode" (5 Dec 2026, Gil asked): the JewCraft Falling Tree build now has a settings screen. A button
-    "R. Kelly Mode..." sits in the top left corner of the Options screen and opens a screen with two switches:
+    "R. Kelly Mode..." sits beside the Done button of the Options screen (moved from the top left on 5 Dec 2026: it overlapped the FOV slider and the Distant Horizons button) and opens a screen with two switches:
     (1) tree felling on or off for that player, and (2) whether felling works while standing or while sneaking. The buttons
     run the same per-player /fallingtree toggle and /fallingtree sneak commands, and the server tells the game the current state
     when a player joins and after every change (a small optional network message "fallingtree:jewcraft-state"). Source is the
