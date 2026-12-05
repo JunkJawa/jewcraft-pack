@@ -16,3 +16,7 @@ FallingTree-1.21.1-1.21.1.11.jar
 # Chunksmith (the pre-generator) builds the far terrain and sends it to players, and its author advises Distant Horizons on clients only.
 # Only switch this on after Chunksmith has been tested WITH Distant Horizons still on the server. To undo: put the # back and update.
 #DistantHorizons*.jar
+
+# PREPARED, NOT ACTIVE (5 Dec 2026). Safety switch for the 1.4.0 update: if Chunksmith crashes the server at startup, remove the # from
+# the next line and rebuild the server (update-server.ps1), so the server runs without Chunksmith and players do not need a new pack.
+#chunksmith*.jar
