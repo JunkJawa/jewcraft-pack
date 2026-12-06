@@ -115,6 +115,16 @@ First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mo
     maxGenerationRequestDistance = 128 (was 64) and generationRequestRateLimit = 4 (was 2). These were lowered on 1.1.0 for lag and the
     home upload speed, so watch the server and the watcher's hot-CPU check after the update. Server only. Players can also pre-build far
     terrain with /dh pregen start minecraft:overworld <x> <z> <radius in chunks> (ops only; /dh pregen status, /dh pregen stop).
+  - FIX (6 Dec 2026): the Distant Horizons limits above never took effect on 1.4.0. The live server's config/DistantHorizons.toml was in
+    default form (_version = 6, Distant Horizons 3.4.0 rewrote the old _version = 5 file at the 3:01 PM start): real-time updates ON,
+    playerBandwidthLimit 500 KB/s, adaptive speed OFF, maxGenerationRequestDistance 4096, generationRequestRateLimit 20. Effect: one connected
+    player was sent far terrain nonstop at about 3.7 Mbit/s (the PC's whole upload; it fell to 0 when they left), pings reached 2.2 seconds
+    and chests took seconds to open while the server itself was healthy (spark: 20 TPS, 8 ms ticks, 6% CPU). Fix: server-overrides\config\
+    DistantHorizons.toml is now the live _version 6 file with six values changed: enableRealTimeUpdates = false, playerBandwidthLimit = 150,
+    globalBandwidthLimit = 300, enableAdaptiveTransferSpeed = true, maxGenerationRequestDistance = 128, generationRequestRateLimit = 4.
+    Server only. Written for Distant Horizons 3.4.0. Chunksmith's lodIndexBudgetMb is also 256 (set live on 6 Dec; the default 2048 let one
+    player pull 304 regions through the game connection). Chunksmith's fast download port (25566 through playit) cannot work on a free
+    playit account: a Minecraft Java tunnel hides its public port and Chunksmith has one port setting for both listening and telling clients.
   - Chunksmith instead of Chunky (5 Dec 2026, Gil asked): to test in place of Chunky 1.4.23, never both (Chunksmith is a Chunky fork).
     It pre-generates real chunks and builds the Distant Horizons far-terrain data in the same pass, slows itself when the server
     is struggling, and `/cs horizon <radius>` keeps far terrain without keeping the chunks. Version 4.9.0 for NeoForge 1.21.1, same
