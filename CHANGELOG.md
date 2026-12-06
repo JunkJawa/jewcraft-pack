@@ -125,6 +125,14 @@ First release, built from CatTech 2 (Minecraft 1.21.1, NeoForge 21.1.213, 222 mo
     Server only. Written for Distant Horizons 3.4.0. Chunksmith's lodIndexBudgetMb is also 256 (set live on 6 Dec; the default 2048 let one
     player pull 304 regions through the game connection). Chunksmith's fast download port (25566 through playit) cannot work on a free
     playit account: a Minecraft Java tunnel hides its public port and Chunksmith has one port setting for both listening and telling clients.
+  - Pregen guard (6 Dec 2026, Gil asked): scripts\pregen-guard.ps1 lets the Chunksmith run work only while the server is empty, because
+    running it with players on caused 2 to 4.5 second stalls. It counts players every 15 seconds (status ping, like the watcher), sends
+    "cs pause" when anyone is online and "cs continue" after 5 minutes empty, through Crafty like the watcher's chat notices. It never
+    starts a run or changes settings. Installed with scripts\install-pregen-guard-task.ps1 (Task Scheduler, restarts it every 5 minutes
+    if it stopped). Off switch: C:\MinecraftServers\pregen-guard.off. Log: C:\MinecraftServers\pregen-guard.log. Written for Chunksmith
+    4.9.0. Note: the watcher's hot-CPU restart (30 min of 40%+ CPU with nobody on) can fire while the run works unless maintenance.flag
+    is present; after such a restart the run stays paused (continueOnRestart is now false) and the guard continues it 5 minutes later.
+    The saved run (radius 6000, horizon 2000) was at 386,416 of about 562,500 chunks (about 69%) when paused on 6 Dec.
   - Chunksmith instead of Chunky (5 Dec 2026, Gil asked): to test in place of Chunky 1.4.23, never both (Chunksmith is a Chunky fork).
     It pre-generates real chunks and builds the Distant Horizons far-terrain data in the same pass, slows itself when the server
     is struggling, and `/cs horizon <radius>` keeps far terrain without keeping the chunks. Version 4.9.0 for NeoForge 1.21.1, same
