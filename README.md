@@ -14,7 +14,7 @@ Change things here (or on the Mac instance), export a new .mrpack, and rebuild t
 | `scripts/update-server.ps1` | The one command that rebuilds the server from a .mrpack |
 | `scripts/settings.ps1` | Paths and memory settings for the PC. Edit once. |
 | `scripts/blocked-server-mods.txt` | Mod name patterns always deleted from the server |
-| `scripts/pregen-guard.ps1` | Runs Chunksmith world generation only while nobody is online: sends `cs pause` when someone joins, `cs continue` after 5 minutes empty. Never starts a run. Off switch: create `C:MinecraftServerspregen-guard.off`. Log: `C:MinecraftServerspregen-guard.log` |
+| `scripts/pregen-guard.ps1` | Runs Chunksmith world generation only while nobody is online: sends `cs pause` when someone joins, `cs continue` after 5 minutes empty. Never starts a run. Off switch: create `C:\MinecraftServers\pregen-guard.off`. Log: `C:\MinecraftServers\pregen-guard.log` |
 | `scripts/install-pregen-guard-task.ps1` | Creates (or with `-Remove` deletes) the "JewCraft Pregen Guard" Task Scheduler job that keeps the guard running |
 | `CHANGELOG.md` | What changed in each pack version and why |
 
